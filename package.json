@@ -1,0 +1,13 @@
+{
+  "name": "readnote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "리드노트 — PDF 읽기·필기·동기화",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:mac": "node tools/build.mjs --mac",
+    "start": "electron build/app"
+  },
+  "dependencies": { "pdfjs-dist": "4.10.38" },
+  "devDependencies": { "@electron/packager": "^18.3.6", "electron": "33.2.1" }
+}
