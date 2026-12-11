@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 export const CONFIG = {
   appName: '리드노트',
-  version: '1.0.0',
+  version: '1.0.1',
 
   // 웹(아이패드·휴대폰) 로그인용: "웹 애플리케이션" 유형 클라이언트 ID
   googleWebClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',

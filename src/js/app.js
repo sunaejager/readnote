@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { db, uid, emptyData, loadData } from './db.js';
 import { auth } from './auth.js';
 import { sync } from './sync.js';
-import { openPdf, makeThumb, sha256 } from './pdf.js';
+import { openPdf, makeThumb, sha256, pdfErrorMessage } from './pdf.js';
 import { openReader } from './reader.js';
 import { ICON } from './icons.js';
 import { h, toast, confirmBox, promptBox, popover, closePopover, modal, fmtDate } from './ui.js';
@@ -207,7 +207,11 @@ async function importFiles(files) {
       const hash = await sha256(buf);
       const dup = hash && existing.find(b => b.hash === hash);
       if (dup) { toast(`‘${dup.title}’는 이미 서재에 있어요`); continue; }
-      const pdf = await openPdf(new Uint8Array(buf.slice(0)));
+      busy.remove();
+      const pdf = await openPdf(new Uint8Array(buf.slice(0)), {
+        askPassword: wrong => promptBox(wrong ? '암호가 틀렸어요. 다시 입력해 주세요' : `‘${f.name}’ 암호 입력`, '', { okLabel: '열기', placeholder: 'PDF 암호' }),
+      });
+      document.body.append(busy);
       let title = f.name.replace(/\.pdf$/i, '');
       try {
         const meta = await pdf.getMetadata();
@@ -221,12 +225,13 @@ async function importFiles(files) {
       await db.putFile(book.id, new Blob([buf], { type: 'application/pdf' }));
       await db.putData({ ...emptyData(book.id), dirty: true });
       await db.putBook(book);
+      if (pdf.usedPassword) await db.set('pw:' + book.id, pdf.usedPassword);
       existing.push(book);
       added++;
       last = book;
     } catch (e) {
       console.error(e);
-      toast(`‘${f.name}’를 열 수 없어요. 손상됐거나 암호가 걸린 PDF일 수 있어요.`);
+      toast(pdfErrorMessage(e, f.name), { ms: 6000 });
     } finally { busy.remove(); }
   }
   if (added) {
@@ -275,7 +280,7 @@ async function openBook(b) {
   } catch (e) {
     console.error(e);
     reader = null;
-    toast('PDF를 열지 못했어요');
+    toast(pdfErrorMessage(e, b.title), { ms: 6000 });
     renderLibrary();
   }
 }
