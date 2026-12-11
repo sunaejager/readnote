@@ -1,5 +1,6 @@
 // 리더 화면: 페이지 넘기기, 필기, 책갈피, 필기 목록
 import { openPdf, pdfjs } from './pdf.js';
+import { promptBox as askPw } from './ui.js';
 import { db, uid, loadData, mergeData } from './db.js';
 import { drawStroke, hitStroke, strokeBBox, strokeThumb } from './ink.js';
 import { ICON } from './icons.js';
@@ -52,7 +53,15 @@ class Reader {
   async init(blob) {
     this.buildDom();
     const buf = await blob.arrayBuffer();
-    this.pdf = await openPdf(new Uint8Array(buf));
+    const saved = await db.get('pw:' + this.book.id);
+    this.pdf = await openPdf(new Uint8Array(buf), {
+      password: saved || undefined,
+      askPassword: async wrong => {
+        const pw = await askPw(wrong ? '암호가 틀렸어요. 다시 입력해 주세요' : `‘${this.book.title}’ 암호 입력`, '', { okLabel: '열기', placeholder: 'PDF 암호' });
+        return pw;
+      },
+    });
+    if (this.pdf.usedPassword && this.pdf.usedPassword !== saved) db.set('pw:' + this.book.id, this.pdf.usedPassword);
     this.num = this.pdf.numPages;
     this.data = await loadData(this.book.id);
     const start = Math.min(Math.max(1, this.data.progress?.page || 1), this.num);

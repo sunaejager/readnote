@@ -9,16 +9,37 @@ export async function pdfjs() {
   return lib;
 }
 
-export async function openPdf(data) {
+// askPassword: 암호가 걸린 PDF면 호출됨 (wrong=true면 틀린 암호) → 암호 문자열 또는 null(취소)
+export async function openPdf(data, { password, askPassword } = {}) {
   const L = await pdfjs();
   const task = L.getDocument({
     data,
+    password,
     cMapUrl: base + 'cmaps/',
     cMapPacked: true,
     standardFontDataUrl: base + 'standard_fonts/',
     isEvalSupported: false,
   });
-  return task.promise;
+  let used = password || '';
+  task.onPassword = async (update, reason) => {
+    const wrong = reason === L.PasswordResponses.INCORRECT_PASSWORD;
+    const pw = askPassword ? await askPassword(wrong) : null;
+    if (pw == null) { task.destroy(); return; }
+    used = pw;
+    update(pw);
+  };
+  const doc = await task.promise;
+  doc.usedPassword = used;
+  return doc;
+}
+
+// 사람이 읽을 수 있는 오류 설명
+export function pdfErrorMessage(e, name) {
+  const n = e?.name || '';
+  if (n === 'PasswordException' || /password/i.test(e?.message || '')) return `‘${name}’는 암호가 걸려 있어 열지 못했어요.`;
+  if (n === 'InvalidPDFException') return `‘${name}’는 PDF 형식이 아니거나 손상된 파일이에요.`;
+  if (/AbortException|destroyed/i.test(n + (e?.message || ''))) return `‘${name}’ 열기를 취소했어요.`;
+  return `‘${name}’를 열지 못했어요 (${n || '오류'}: ${(e?.message || String(e)).slice(0, 80)})`;
 }
 
 export async function makeThumb(pdf, width = 220) {

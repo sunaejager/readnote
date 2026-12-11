@@ -1,5 +1,5 @@
 // 오프라인용 캐시. 앱을 고칠 때마다 VERSION 숫자를 올려 주세요 (tools/build.mjs가 자동으로 바꿔요)
-const VERSION = 'readnote-1.0.0-mxigtxd9';
+const VERSION = 'readnote-1.0.1-mxiioq80';
 const CORE = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/auth.js', 'js/config.js', 'js/db.js', 'js/icons.js', 'js/ink.js', 'js/pdf.js', 'js/reader.js', 'js/sync.js', 'js/ui.js',
